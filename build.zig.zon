@@ -1,0 +1,17 @@
+.{
+    .name = .mruby_zig,
+    .version = "0.0.0",
+    .fingerprint = 0x71fe1b48110430d, // Changing this has security and trust implications.
+    .minimum_zig_version = "0.17.0",
+    .dependencies = .{
+        .mruby = .{
+            .url = "git+https://github.com/mruby/mruby.git?ref=4.0.0#831da26b9021de0369d17b71b5667e2941a1a32d",
+            .hash = "N-V-__8AAHjiWAA6eSxcBsEiZfevJ822z5kmQijaJ5y47Mtw",
+        },
+    },
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}
