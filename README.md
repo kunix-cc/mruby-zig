@@ -22,3 +22,23 @@ zig build
 zig build run
 ```
 
+## Usage
+
+Add this project as a dependency:
+
+```sh
+zig fetch --save=mruby_zig 'git+https://github.com/kunix-cc/mruby-zig.git#master'
+```
+
+Then, add the following to your `build.zig`:
+
+```zig
+// Define the dependency
+const mruby = b.dependency("mruby_zig", .{
+    .target = target,
+    .optimize = optimize,
+});
+
+// Add the import
+mod.root_module.addImport("mruby_zig", mruby.module("mruby_zig"));
+```
