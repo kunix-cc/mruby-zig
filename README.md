@@ -22,6 +22,15 @@ zig build
 zig build run
 ```
 
+To run the example that only needs the minimal mruby configuration:
+
+```sh
+zig build run -Dexample=arithmetic -Dfeature-option=minimal
+```
+
+The minimal configuration includes the compiler but no IO gem, so this
+example evaluates Ruby code and prints the result from Zig.
+
 ## Usage
 
 Add this project as a dependency:

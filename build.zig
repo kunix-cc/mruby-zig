@@ -1,12 +1,52 @@
 const std = @import("std");
 
+const FeatureOption = enum {
+    default,
+    minimal,
+};
+const Example = enum {
+    hello,
+    arithmetic,
+};
+
+fn generateDefaultOption(b: *std.Build) std.Build.LazyPath {
+    var script: std.Io.Writer.Allocating = .init(b.allocator);
+    const writer = &script.writer;
+    writer.writeAll(
+        \\MRuby::Build.new do |conf|
+        \\  conf.toolchain
+        \\  conf.gembox 'default'
+        \\end
+    ) catch @panic("OOM");
+    return b.addWriteFiles().add("mruby_config.rb", script.written());
+}
+
+fn generateMinimalOption(b: *std.Build) std.Build.LazyPath {
+    var script: std.Io.Writer.Allocating = .init(b.allocator);
+    const writer = &script.writer;
+    writer.writeAll(
+        \\MRuby::Build.new do |conf|
+        \\  conf.toolchain
+        \\  conf.gem core: 'mruby-compiler'
+        \\end
+    ) catch @panic("OOM");
+    return b.addWriteFiles().add("mruby_config.rb", script.written());
+}
+
 pub fn build(b: *std.Build) void {
     const target = b.standardTargetOptions(.{});
     const optimize = b.standardOptimizeOption(.{});
+    const example = b.option(Example, "example", "Example to run: hello or arithmetic") orelse .hello;
+    const feature_option = b.option(FeatureOption, "feature-option", "mruby feature option: default or minimal") orelse .default;
+    const config = switch (feature_option) {
+        .default => generateDefaultOption(b),
+        .minimal => generateMinimalOption(b),
+    };
 
     const mruby = b.dependency("mruby", .{});
     const generate = b.addSystemCommand(&.{ "rake", "amalgam" });
     generate.setCwd(mruby.path(""));
+    generate.addPrefixedFileArg("MRUBY_CONFIG=", config);
     const build_dir = generate.addOutputDirectoryArg2("mruby-build", .{ .prefix = "MRUBY_BUILD_DIR=" });
     const amalgam = build_dir.path(b, "host/amalgam");
 
@@ -32,7 +72,10 @@ pub fn build(b: *std.Build) void {
     const exe = b.addExecutable(.{
         .name = "example",
         .root_module = b.createModule(.{
-            .root_source_file = b.path("examples/hello/hello.zig"),
+            .root_source_file = b.path(switch (example) {
+                .hello => "examples/hello/hello.zig",
+                .arithmetic => "examples/arithmetic/arithmetic.zig",
+            }),
             .target = target,
             .optimize = optimize,
             .imports = &.{
